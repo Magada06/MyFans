@@ -158,22 +158,101 @@ export default function SubscribersTable() {
           className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors w-full md:w-auto justify-center"
         >
           <Download className="w-4 h-4" aria-hidden />
-          Export CSV
+          <span className="hidden sm:inline">Export CSV</span>
+          <span className="sm:hidden">Export</span>
         </button>
       </div>
 
-      <DataTable<Subscriber, SubscriberKey>
-        columns={COLUMNS}
-        data={filtered}
-        keyExtractor={(s) => s.id}
-        sort={sort}
-        onSortChange={setSort}
-        page={page}
-        onPageChange={setPage}
-        pageSize={5}
-        emptyMessage="No subscribers found matching your criteria."
-        caption="Subscribers"
-      />
+      {/* Mobile card list — visible below lg breakpoint */}
+      <div data-testid="subscribers-mobile-cards-wrap" className="lg:hidden space-y-3">
+        {filtered.length === 0 ? (
+          <p className="text-center text-sm text-gray-500 dark:text-gray-400 py-8">
+            No subscribers found matching your criteria.
+          </p>
+        ) : (
+          filtered.slice((page - 1) * 5, page * 5).map((sub) => {
+            const variant = sub.status === 'Active' ? 'success' : sub.status === 'Past Due' ? 'error' : 'default';
+            return (
+              <div
+                key={sub.id}
+                className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 p-4 space-y-3"
+              >
+                <div className="flex items-center gap-3">
+                  <Image
+                    className="w-10 h-10 rounded-full object-cover shrink-0"
+                    src={sub.avatar}
+                    alt={sub.name}
+                    width={40}
+                    height={40}
+                  />
+                  <div className="min-w-0">
+                    <p className="font-medium text-gray-900 dark:text-white truncate">{sub.name}</p>
+                    <p className="text-xs text-gray-500 truncate">{sub.email}</p>
+                  </div>
+                  <Badge variant={variant} className="ml-auto shrink-0">{sub.status}</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <p className="text-xs text-gray-500">Plan</p>
+                    <p className="font-medium text-gray-900 dark:text-white">{sub.plan}</p>
+                    <p className="text-xs text-gray-500">{sub.tier}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Total Paid</p>
+                    <p className="font-medium text-gray-900 dark:text-white">${sub.totalPaid.toFixed(2)}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Joined</p>
+                    <p className="text-gray-900 dark:text-white">{sub.joinDate}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Renews</p>
+                    <p className="text-gray-900 dark:text-white">{sub.renewDate}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })
+        )}
+        {/* Mobile pagination */}
+        {Math.ceil(filtered.length / 5) > 1 && (
+          <div className="flex items-center justify-between pt-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page === 1}
+              className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 disabled:opacity-40 touch-manipulation min-h-[44px]"
+            >
+              Previous
+            </button>
+            <span className="text-xs text-gray-500">
+              Page {page} of {Math.ceil(filtered.length / 5)}
+            </span>
+            <button
+              onClick={() => setPage((p) => Math.min(Math.ceil(filtered.length / 5), p + 1))}
+              disabled={page === Math.ceil(filtered.length / 5)}
+              className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 disabled:opacity-40 touch-manipulation min-h-[44px]"
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Desktop table — visible at lg and above */}
+      <div data-testid="subscribers-desktop-table-wrap" className="hidden lg:block">
+        <DataTable<Subscriber, SubscriberKey>
+          columns={COLUMNS}
+          data={filtered}
+          keyExtractor={(s) => s.id}
+          sort={sort}
+          onSortChange={setSort}
+          page={page}
+          onPageChange={setPage}
+          pageSize={5}
+          emptyMessage="No subscribers found matching your criteria."
+          caption="Subscribers"
+        />
+      </div>
     </div>
   );
 }
